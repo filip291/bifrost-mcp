@@ -362,7 +362,10 @@ class CredentialStore:
             raise CredentialBackendUnavailable(
                 "gopass is required. Install and initialize gopass, then add Bifrost MCP credentials with 'bifrost-mcp credential add'."
             )
-        result = self._runner(args, input=input_text, capture_output=True, text=True)
+        # Always pass input so the child gets its own stdin pipe instead of inheriting the MCP stdio pipe:
+        # on Windows, spawning a child that shares stdin while the server is blocked reading it stalls
+        # until the next request arrives.
+        result = self._runner(args, input=input_text if input_text is not None else "", capture_output=True, text=True)
         if check and result.returncode != 0:
             raise CredentialError(result.stderr.strip() or "gopass command failed")
         return result
